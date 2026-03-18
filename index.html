@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Seat Plan Management</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg: #f3f4f6;
+    --card-bg: #ffffff;
+    --text: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.6; padding: 30px 20px; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  
+  /* Typography */
+  h1 { font-size: 2rem; font-weight: 700; color: var(--text); margin-bottom: 1.5rem; letter-spacing: -0.025em; }
+  h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.25rem; letter-spacing: -0.025em; }
+  h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; }
+  
+  /* Cards */
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s; }
+  .card:hover { box-shadow: var(--shadow-md); }
+  
+  /* Layout */
+  .grid { display: grid; gap: 20px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .flex { display: flex; gap: 12px; align-items: center; }
+  .flex-wrap { flex-wrap: wrap; }
+  .justify-between { justify-content: space-between; }
+  .mt-4 { margin-top: 1.5rem; }
+  .mb-4 { margin-bottom: 1.5rem; }
+  
+  /* Forms & Inputs */
+  label { display: block; font-weight: 500; margin-bottom: 6px; font-size: 0.9rem; color: #374151; }
+  input, select { padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.95rem; width: 100%; transition: all 0.2s; background-color: #f9fafb; }
+  input:focus, select:focus { outline: none; border-color: var(--primary); background-color: #fff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
+  
+  /* Buttons */
+  button { padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: white; box-shadow: var(--shadow-sm); }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn-danger { background: var(--danger); color: white; box-shadow: var(--shadow-sm); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-hover); transform: translateY(-1px); }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  .btn-secondary:hover:not(:disabled) { background: #f9fafb; border-color: #d1d5db; }
+  
+  /* Dynamic Lists */
+  .dynamic-list { margin-bottom: 20px; }
+  .list-item { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-end; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fafafa; transition: border-color 0.2s; }
+  .list-item:hover { border-color: #d1d5db; }
+  .list-item > div { flex: 1; }
+  .list-item button { width: auto; padding: 10px 14px; }
+  
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 24px; padding-bottom: 8px; }
+  .tab { padding: 8px 16px; cursor: pointer; border-radius: var(--radius-md); font-weight: 500; color: var(--text-muted); transition: all 0.2s; background: transparent; }
+  .tab:hover { color: var(--text); background: #f3f4f6; }
+  .tab.active { background: var(--primary); color: white; }
+  .tab-content { display: none; animation: fadeIn 0.3s ease; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Status */
+  .status-bar { padding: 16px; border-radius: var(--radius-md); margin-bottom: 24px; font-weight: 500; display: none; box-shadow: var(--shadow-sm); }
+  .status-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+  .status-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; display: block; }
+  .status-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; display: block; }
+
+  /* Room Layout */
+  .room-card { margin-bottom: 40px; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; background: white; box-shadow: var(--shadow-sm); page-break-inside: avoid; }
+  .room-header { text-align: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+  .room-summary { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; font-size: 0.95rem; color: var(--text-muted); margin-top: 8px; }
+  .bench-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(var(--bench-min-width-screen, 260px), 1fr)); }
+  .bench { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; background: #f9fafb; box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.02); }
+  .bench-title { text-align: center; font-weight: 600; margin-bottom: 12px; font-size: 0.9rem; color: var(--text-muted); border-bottom: 1px solid var(--border); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .seats { display: flex; justify-content: space-between; gap: 8px; }
+  .seat { flex: 1; background: white; border: 1px solid var(--border); border-radius: 6px; padding: 10px 6px; text-align: center; min-height: 64px; display: flex; flex-direction: column; justify-content: center; cursor: grab; box-shadow: var(--shadow-sm); transition: all 0.2s; }
+  .seat:hover:not(.empty) { border-color: #cbd5e1; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .seat.empty { background: #f8fafc; color: #94a3b8; border: 1px dashed #cbd5e1; box-shadow: none; }
+  .seat-class { font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+  .seat-roll { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  .seat.drag-over { border-color: var(--primary); background: #e0e7ff; transform: scale(1.02); }
+
+  /* Table */
+  .table-container { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { border: 1px solid var(--border); padding: 12px 16px; text-align: left; }
+  th { background: #f9fafb; font-weight: 600; color: #374151; cursor: pointer; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em; }
+  th:hover { background: #f3f4f6; }
+  tr:last-child td { border-bottom: 1px solid var(--border); }
+  .filter-input { margin-bottom: 16px; max-width: 320px; }
+
+  /* Print Styles */
+  @media print {
+    @page { 
+      size: A4 portrait;
+      margin: 1cm; 
+    }
+    body { background: white; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+    .card:not(.overview-section):not(.room-card) { display: none !important; }
+    .btn-secondary, .btn-primary, .btn-danger, .btn-success, input, select, label {
+      display: none !important;
+    }
+    button { display: none !important; }
+    .tabs { display: none !important; }
+    .header { display: none !important; }
+    
+    body.print-overview-only .room-card { display: none !important; }
+    body.print-rooms-only .overview-section { display: none !important; }
+    body.print-per-room .overview-section { display: none !important; }
+    body.print-per-room .room-card { page-break-after: always; }
+    body.print-single-room .overview-section { display: none !important; }
+    body.print-single-room .room-card:not(.active-room-print) { display: none !important; }
+
+    .overview-section {
+      page-break-after: always;
+      box-shadow: none;
+      border: none;
+      margin: 0 0 40px 0;
+      padding: 0;
+    }
+
+    .room-card { 
+      border: none; 
+      margin: 0 0 24px 0; 
+      padding: 0; 
+      page-break-inside: avoid;
+      break-inside: avoid;
+      box-shadow: none; 
+      display: block;
+    }
+    
+    .room-header { 
+      border-bottom: 2px solid #000; 
+      padding: 2px 0; 
+      margin-bottom: 16px; 
+      text-align: center;
+    }
+    .room-header h2 { 
+      font-size: 1.4rem; 
+      margin: 0 0 4px 0; 
+      color: #000;
+    }
+    .room-summary { 
+      font-size: 0.8rem; 
+      margin: 0 0 8px 0; 
+      color: #000;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(var(--bench-min-width-print, 120px), 1fr));
+      gap: 8px;
+      align-items: start;
+      align-content: start;
+    }
+
+    .bench { 
+      page-break-inside: avoid;
+      break-inside: avoid; 
+      border: 1px solid #000; 
+      padding: 4px; 
+      background: #fff;
+      margin-bottom: 4px;
+    }
+    .bench-title { 
+      border-bottom: 1px solid #000; 
+      color: #000; 
+      font-size: 0.7rem; 
+      margin-bottom: 2px; 
+      padding-bottom: 1px; 
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .seats {
+      display: flex;
+      gap: 4px;
+      justify-content: space-evenly;
+    }
+
+    .seat { 
+      border: 1px solid #000; 
+      min-height: 28px; 
+      padding: 2px; 
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      word-break: break-word;
+      overflow: hidden;
+    }
+    .seat-class { 
+      color: #000; 
+      font-size: 0.5rem; 
+      font-weight: bold;
+      line-height: 1;
+      margin-bottom: 0;
+    }
+    .seat-roll { 
+      color: #000;
+      font-size: 0.65rem; 
+      font-weight: bold;
+      line-height: 1;
+    }
+    .seat.empty {
+      border-style: dashed;
+      color: #666;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .list-item { flex-direction: column; align-items: stretch; }
+    .list-item button { width: 100%; margin-top: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="no-print">
+    <h1>Exam Seat Plan Management</h1>
+    
+    <div class="card no-print">
+      <h2>Configuration</h2>
+      
+      <div class="grid grid-2 mb-4">
+        <div style="grid-column: 1 / -1;">
+          <label>Strict Separation (Same class not on same bench)</label>
+          <select id="strictSeparation">
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Rooms Configuration -->
+        <div>
+          <div class="flex justify-between mb-4">
+            <h3>Rooms</h3>
+            <button class="btn-secondary" style="width: auto;" onclick="addRoom()">+ Add Room</button>
+          </div>
+          <div id="roomsContainer" class="dynamic-list"></div>
+        </div>
+
+        <!-- Classes Configuration -->
+        <div>
+          <div class="flex justify-between mb-4">
+            <h3>Classes</h3>
+            <button class="btn-secondary" style="width: auto;" onclick="addClass()">+ Add Class</button>
+          </div>
+          <div id="classesContainer" class="dynamic-list"></div>
+        </div>
+      </div>
+
+      <div id="statusMessage" class="status-bar"></div>
+
+      <div class="flex flex-wrap mt-4">
+        <button class="btn-primary" style="width: auto;" onclick="generatePlan()">Generate Seat Plan</button>
+        <button class="btn-secondary" style="width: auto;" onclick="shufflePlan()">Shuffle</button>
+        <button class="btn-secondary" style="width: auto;" id="undoBtn" onclick="undo()" disabled>Undo Swap</button>
+        <button class="btn-secondary" style="width: auto;" id="redoBtn" onclick="redo()" disabled>Redo Swap</button>
+        <button class="btn-secondary" style="width: auto;" onclick="exportJSON()">Export JSON</button>
+        <button class="btn-secondary" style="width: auto;" onclick="document.getElementById('importFile').click()">Import JSON</button>
+        <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importJSON(event)">
+        <button class="btn-secondary" style="width: auto;" onclick="printOverview()">Print Overview</button>
+        <button class="btn-secondary" style="width: auto;" onclick="printRooms()">Print Rooms</button>
+        <button class="btn-secondary" style="width: auto;" onclick="printPerRoom()">Print Per Room</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('visual')">Visual Layout</div>
+      <div class="tab" onclick="switchTab('table')">Master Table</div>
+    </div>
+  </div>
+
+  <div id="visualTab" class="tab-content active">
+    <div id="visualLayout"></div>
+  </div>
+
+  <div id="tableTab" class="tab-content no-print">
+    <div class="card">
+      <input type="text" id="tableFilter" class="filter-input" placeholder="Search by Roll, Class, Room..." onkeyup="filterTable()">
+      <div style="overflow-x: auto;">
+        <table id="masterTable">
+          <thead>
+            <tr>
+              <th onclick="sortTable(0)">S.No</th>
+              <th onclick="sortTable(1)">Roll Number</th>
+              <th onclick="sortTable(2)">Class</th>
+              <th onclick="sortTable(3)">Room</th>
+              <th onclick="sortTable(4)">Bench</th>
+              <th onclick="sortTable(5)">Seat Pos</th>
+            </tr>
+          </thead>
+          <tbody id="masterTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let rooms = [{ id: 1, name: 'Room A', benches: 10, seatsPerBench: 2 }];
+  let classes = [{ id: 1, name: 'Class 8', count: 15, startRoll: 801 }];
+  let currentAllocation = [];
+  let draggedSeatIndex = null;
+  let undoStack = [];
+  let redoStack = [];
+
+  function updateUndoRedoButtons() {
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+  }
+
+  function clearHistory() {
+    undoStack = [];
+    redoStack = [];
+    updateUndoRedoButtons();
+  }
+
+  function saveState() {
+    undoStack.push(JSON.parse(JSON.stringify(currentAllocation)));
+    redoStack = [];
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (undoStack.length > 0) {
+      redoStack.push(JSON.parse(JSON.stringify(currentAllocation)));
+      currentAllocation = undoStack.pop();
+      renderVisual();
+      renderTable();
+      updateUndoRedoButtons();
+    }
+  }
+
+  function redo() {
+    if (redoStack.length > 0) {
+      undoStack.push(JSON.parse(JSON.stringify(currentAllocation)));
+      currentAllocation = redoStack.pop();
+      renderVisual();
+      renderTable();
+      updateUndoRedoButtons();
+    }
+  }
+
+  function renderInputs() {
+    const rContainer = document.getElementById('roomsContainer');
+    rContainer.innerHTML = rooms.map((r, i) => `
+      <div class="list-item">
+        <div>
+          <label>Room Name</label>
+          <input type="text" value="${r.name}" onchange="updateRoom(${i}, 'name', this.value)">
+        </div>
+        <div>
+          <label>Benches</label>
+          <input type="number" min="1" value="${r.benches}" onchange="updateRoom(${i}, 'benches', this.value)">
+        </div>
+        <div>
+          <label>Seats/Bench</label>
+          <input type="number" min="1" value="${r.seatsPerBench || 2}" onchange="updateRoom(${i}, 'seatsPerBench', this.value)">
+        </div>
+        <button class="btn-danger" onclick="removeRoom(${i})">X</button>
+      </div>
+    `).join('');
+
+    const cContainer = document.getElementById('classesContainer');
+    cContainer.innerHTML = classes.map((c, i) => `
+      <div class="list-item">
+        <div>
+          <label>Class</label>
+          <input type="text" value="${c.name}" onchange="updateClass(${i}, 'name', this.value)">
+        </div>
+        <div>
+          <label>Students</label>
+          <input type="number" min="1" value="${c.count}" onchange="updateClass(${i}, 'count', this.value)">
+        </div>
+        <div>
+          <label>Start Roll</label>
+          <input type="number" min="1" value="${c.startRoll}" onchange="updateClass(${i}, 'startRoll', this.value)">
+        </div>
+        <button class="btn-danger" onclick="removeClass(${i})">X</button>
+      </div>
+    `).join('');
+    
+    checkCapacity();
+  }
+
+  function addRoom() { rooms.push({ id: Date.now(), name: `Room ${String.fromCharCode(65 + rooms.length)}`, benches: 10, seatsPerBench: 2 }); renderInputs(); }
+  function removeRoom(i) { rooms.splice(i, 1); renderInputs(); }
+  function updateRoom(i, field, val) { rooms[i][field] = (field === 'benches' || field === 'seatsPerBench') ? parseInt(val) || 0 : val; checkCapacity(); }
+
+  function addClass() { classes.push({ id: Date.now(), name: `Class ${classes.length + 1}`, count: 10, startRoll: 101 }); renderInputs(); }
+  function removeClass(i) { classes.splice(i, 1); renderInputs(); }
+  function updateClass(i, field, val) { classes[i][field] = field === 'name' ? val : parseInt(val) || 0; checkCapacity(); }
+
+  function checkCapacity() {
+    const totalSeats = rooms.reduce((sum, r) => sum + (r.benches * (r.seatsPerBench || 2)), 0);
+    const totalStudents = classes.reduce((sum, c) => sum + c.count, 0);
+    
+    const status = document.getElementById('statusMessage');
+    if (totalStudents > totalSeats) {
+      status.className = 'status-bar status-error';
+      status.innerText = `Error: Insufficient capacity! Students: ${totalStudents}, Seats: ${totalSeats}. Need ${totalStudents - totalSeats} more seats.`;
+    } else if (totalSeats - totalStudents > totalSeats * 0.2) {
+      status.className = 'status-bar status-warning';
+      status.innerText = `Warning: Underutilized capacity. Students: ${totalStudents}, Seats: ${totalSeats}. ${totalSeats - totalStudents} seats empty.`;
+    } else {
+      status.className = 'status-bar status-success';
+      status.innerText = `Capacity OK. Students: ${totalStudents}, Seats: ${totalSeats}.`;
+    }
+  }
+
+  function generateStudents() {
+    let students = [];
+    classes.forEach(c => {
+      for(let i=0; i<c.count; i++) {
+        students.push({ class: c.name, roll: c.startRoll + i });
+      }
+    });
+    return students;
+  }
+
+  function generateSeats() {
+    let seats = [];
+    rooms.forEach(r => {
+      const spb = r.seatsPerBench || 2;
+      for(let b=1; b<=r.benches; b++) {
+        for(let s=1; s<=spb; s++) {
+          seats.push({ room: r.name, bench: b, seatPos: s, student: null });
+        }
+      }
+    });
+    return seats;
+  }
+
+  function generatePlan(shuffle = false) {
+    const strictSeparation = document.getElementById('strictSeparation').value === 'true';
+    
+    let students = generateStudents();
+    let seats = generateSeats();
+
+    if (students.length > seats.length) {
+      alert("Cannot generate plan: Insufficient seats.");
+      return;
+    }
+
+    // Distribute students equally across benches
+    seats.sort((a, b) => {
+      if (a.seatPos !== b.seatPos) return a.seatPos - b.seatPos;
+      return a.bench - b.bench;
+    });
+
+    let classGroups = {};
+    students.forEach(s => {
+      if(!classGroups[s.class]) classGroups[s.class] = [];
+      classGroups[s.class].push(s);
+    });
+
+    if (shuffle) {
+      for (let key in classGroups) {
+        classGroups[key].sort(() => Math.random() - 0.5);
+      }
+    }
+
+    let classKeys = Object.keys(classGroups);
+    classKeys.sort((a, b) => classGroups[b].length - classGroups[a].length);
+
+    let interleavedStudents = [];
+    let total = students.length;
+    let pointers = {};
+    classKeys.forEach(k => pointers[k] = 0);
+
+    let lastClass = null;
+    while(interleavedStudents.length < total) {
+      let added = false;
+      for(let i=0; i<classKeys.length; i++) {
+        let k = classKeys[i];
+        if (strictSeparation && k === lastClass && classKeys.length > 1) continue;
+        
+        if (pointers[k] < classGroups[k].length) {
+          interleavedStudents.push(classGroups[k][pointers[k]]);
+          pointers[k]++;
+          lastClass = k;
+          added = true;
+        }
+      }
+      if(!added) {
+        for(let i=0; i<classKeys.length; i++) {
+          let k = classKeys[i];
+          if (pointers[k] < classGroups[k].length) {
+            interleavedStudents.push(classGroups[k][pointers[k]]);
+            pointers[k]++;
+            lastClass = k;
+          }
+        }
+      }
+    }
+
+    let studentIdx = 0;
+    
+    if (strictSeparation) {
+      let benchMap = {};
+      
+      for(let i=0; i<interleavedStudents.length; i++) {
+        let student = interleavedStudents[i];
+        let placed = false;
+        
+        for(let j=0; j<seats.length; j++) {
+          if (seats[j].student !== null) continue;
+          
+          let benchKey = seats[j].room + '-' + seats[j].bench;
+          if (!benchMap[benchKey]) benchMap[benchKey] = new Set();
+          
+          if (!benchMap[benchKey].has(student.class)) {
+            seats[j].student = student;
+            benchMap[benchKey].add(student.class);
+            placed = true;
+            break;
+          }
+        }
+        
+        if (!placed) {
+          for(let j=0; j<seats.length; j++) {
+            if (seats[j].student === null) {
+              seats[j].student = student;
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      // Improved allocation to prevent same class adjacent seats even when strictSeparation is false
+      let benchMap = {};
+      
+      for(let i=0; i<interleavedStudents.length; i++) {
+        let student = interleavedStudents[i];
+        let placed = false;
+        
+        for(let j=0; j<seats.length; j++) {
+          if (seats[j].student !== null) continue;
+          
+          let benchKey = seats[j].room + '-' + seats[j].bench;
+          
+          // Check if adjacent seat in the same bench has the same class
+          let isAdjacentSameClass = false;
+          let benchSeats = seats.filter(s => s.room === seats[j].room && s.bench === seats[j].bench);
+          for(let bs of benchSeats) {
+            if (bs.student && bs.student.class === student.class && Math.abs(bs.seatPos - seats[j].seatPos) === 1) {
+              isAdjacentSameClass = true;
+              break;
+            }
+          }
+          
+          if (!isAdjacentSameClass) {
+            seats[j].student = student;
+            placed = true;
+            break;
+          }
+        }
+        
+        if (!placed) {
+          for(let j=0; j<seats.length; j++) {
+            if (seats[j].student === null) {
+              seats[j].student = student;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    currentAllocation = seats;
+    clearHistory();
+    renderVisual();
+    renderTable();
+  }
+
+  function shufflePlan() {
+    generatePlan(true);
+  }
+
+  function renderVisual() {
+    const container = document.getElementById('visualLayout');
+    if (!currentAllocation.length) {
+      container.innerHTML = '<p style="text-align:center; color: var(--text-muted);">No plan generated yet.</p>';
+      return;
+    }
+    
+    let roomData = {};
+    rooms.forEach(r => {
+      roomData[r.name] = { benches: {}, summary: {}, total: 0 };
+      for(let b=1; b<=r.benches; b++) roomData[r.name].benches[b] = [];
+    });
+
+    currentAllocation.forEach((seat, index) => {
+      seat.globalIndex = index;
+      if (roomData[seat.room]) {
+        if (!roomData[seat.room].benches[seat.bench]) roomData[seat.room].benches[seat.bench] = [];
+        roomData[seat.room].benches[seat.bench].push(seat);
+        
+        if (seat.student) {
+          roomData[seat.room].total++;
+          if (!roomData[seat.room].summary[seat.student.class]) {
+            roomData[seat.room].summary[seat.student.class] = { count: 0, rolls: [] };
+          }
+          roomData[seat.room].summary[seat.student.class].count++;
+          roomData[seat.room].summary[seat.student.class].rolls.push(seat.student.roll);
+        }
+      }
+    });
+
+    let html = '';
+    
+    // Overview Section
+    html += `<div class="card overview-section" style="margin-bottom: 24px;">
+      <h2>Plan Overview</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Total Students</th>
+              <th>Class Breakdown</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    for (let rName in roomData) {
+      let r = roomData[rName];
+      if (r.total === 0) continue;
+      
+      let breakdownHtml = Object.entries(r.summary).map(([cls, data]) => {
+        let minRoll = Math.min(...data.rolls);
+        let maxRoll = Math.max(...data.rolls);
+        let range = minRoll === maxRoll ? minRoll : `${minRoll} - ${maxRoll}`;
+        return `<div style="margin-bottom: 4px;"><b>${cls}</b>: ${data.count} students (Rolls: ${range})</div>`;
+      }).join('');
+      
+      html += `
+        <tr>
+          <td style="vertical-align: top;"><b>${rName}</b></td>
+          <td style="vertical-align: top;">${r.total}</td>
+          <td style="vertical-align: top;">${breakdownHtml}</td>
+        </tr>
+      `;
+    }
+    html += `</tbody></table></div></div>`;
+
+    for (let rName in roomData) {
+      let r = roomData[rName];
+      let summaryText = Object.entries(r.summary).map(([cls, data]) => `<b>${cls}:</b> ${data.count}`).join(' | ');
+      
+      html += `
+        <div class="room-card">
+          <div class="room-header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="flex: 1;"></div>
+              <h2>${rName}</h2>
+              <button class="btn-secondary no-print" style="width: auto; font-size: 0.7rem; padding: 4px 8px;" onclick="printSingleRoom('${rName}')">Print</button>
+            </div>
+            <div class="room-summary">
+              <span><b>Total Students:</b> ${r.total}</span>
+              ${summaryText ? `<span>|</span> <span>${summaryText}</span>` : ''}
+            </div>
+          </div>
+          <div class="bench-grid">
+      `;
+
+      for (let bNum in r.benches) {
+        let benchSeats = r.benches[bNum];
+        html += `<div class="bench"><div class="bench-title">Bench ${bNum}</div><div class="seats">`;
+        
+        benchSeats.forEach(seat => {
+          if (seat.student) {
+            html += `
+              <div class="seat" draggable="true" ondragstart="dragStart(event, ${seat.globalIndex})" ondragover="dragOver(event)" ondrop="drop(event, ${seat.globalIndex})" ondragleave="dragLeave(event)">
+                <div class="seat-class">${seat.student.class}</div>
+                <div class="seat-roll">${seat.student.roll}</div>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="seat empty" draggable="true" ondragstart="dragStart(event, ${seat.globalIndex})" ondragover="dragOver(event)" ondrop="drop(event, ${seat.globalIndex})" ondragleave="dragLeave(event)">
+                <div class="seat-class">Empty</div>
+                <div class="seat-roll">-</div>
+              </div>
+            `;
+          }
+        });
+        
+        html += `</div></div>`;
+      }
+      html += `</div></div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function dragStart(e, index) {
+    draggedSeatIndex = index;
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function dragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('drag-over');
+  }
+  function dragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+  function drop(e, targetIndex) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (draggedSeatIndex !== null && draggedSeatIndex !== targetIndex) {
+      saveState();
+      let temp = currentAllocation[draggedSeatIndex].student;
+      currentAllocation[draggedSeatIndex].student = currentAllocation[targetIndex].student;
+      currentAllocation[targetIndex].student = temp;
+      renderVisual();
+      renderTable();
+    }
+    draggedSeatIndex = null;
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('masterTableBody');
+    let html = '';
+    let sno = 1;
+    currentAllocation.forEach(seat => {
+      if (seat.student) {
+        html += `
+          <tr>
+            <td>${sno++}</td>
+            <td>${seat.student.roll}</td>
+            <td>${seat.student.class}</td>
+            <td>${seat.room}</td>
+            <td>${seat.bench}</td>
+            <td>${seat.seatPos}</td>
+          </tr>
+        `;
+      }
+    });
+    tbody.innerHTML = html;
+  }
+
+  function filterTable() {
+    const input = document.getElementById('tableFilter').value.toUpperCase();
+    const trs = document.getElementById('masterTableBody').getElementsByTagName('tr');
+    for (let i = 0; i < trs.length; i++) {
+      let text = trs[i].innerText.toUpperCase();
+      trs[i].style.display = text.indexOf(input) > -1 ? "" : "none";
+    }
+  }
+
+  let sortAsc = true;
+  function sortTable(colIdx) {
+    const table = document.getElementById("masterTable");
+    let rows, switching, i, x, y, shouldSwitch;
+    switching = true;
+    while (switching) {
+      switching = false;
+      rows = table.rows;
+      for (i = 1; i < (rows.length - 1); i++) {
+        shouldSwitch = false;
+        x = rows[i].getElementsByTagName("TD")[colIdx];
+        y = rows[i + 1].getElementsByTagName("TD")[colIdx];
+        
+        let cmpX = isNaN(parseInt(x.innerHTML)) ? x.innerHTML.toLowerCase() : parseInt(x.innerHTML);
+        let cmpY = isNaN(parseInt(y.innerHTML)) ? y.innerHTML.toLowerCase() : parseInt(y.innerHTML);
+
+        if (sortAsc) {
+          if (cmpX > cmpY) { shouldSwitch = true; break; }
+        } else {
+          if (cmpX < cmpY) { shouldSwitch = true; break; }
+        }
+      }
+      if (shouldSwitch) {
+        rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
+        switching = true;
+      }
+    }
+    sortAsc = !sortAsc;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    
+    if(tab === 'visual') {
+      document.querySelectorAll('.tab')[0].classList.add('active');
+      document.getElementById('visualTab').classList.add('active');
+    } else {
+      document.querySelectorAll('.tab')[1].classList.add('active');
+      document.getElementById('tableTab').classList.add('active');
+    }
+  }
+
+  function printOverview() {
+    document.body.classList.add('print-overview-only');
+    window.print();
+    setTimeout(() => document.body.classList.remove('print-overview-only'), 100);
+  }
+
+  function printRooms() {
+    document.body.classList.add('print-rooms-only');
+    window.print();
+    setTimeout(() => document.body.classList.remove('print-rooms-only'), 100);
+  }
+
+  function printPerRoom() {
+    document.body.classList.add('print-per-room');
+    window.print();
+    setTimeout(() => document.body.classList.remove('print-per-room'), 100);
+  }
+
+  function printSingleRoom(roomName) {
+    const roomId = `room-${roomName.replace(/\s+/g, '-')}`;
+    document.body.classList.add('print-single-room');
+    document.getElementById(roomId).classList.add('active-room-print');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('print-single-room');
+      document.getElementById(roomId).classList.remove('active-room-print');
+    }, 100);
+  }
+
+  function exportJSON() {
+    const data = {
+      rooms, classes, 
+      settings: {
+        strictSeparation: document.getElementById('strictSeparation').value
+      },
+      allocation: currentAllocation
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'seat_plan.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.rooms) rooms = data.rooms;
+        if (data.classes) classes = data.classes;
+        if (data.settings) {
+          if (data.settings.seatsPerBench) {
+            rooms.forEach(r => { if (!r.seatsPerBench) r.seatsPerBench = data.settings.seatsPerBench; });
+          }
+          document.getElementById('strictSeparation').value = data.settings.strictSeparation;
+        }
+        if (data.allocation) currentAllocation = data.allocation;
+        
+        clearHistory();
+        renderInputs();
+        if (currentAllocation.length > 0) {
+          renderVisual();
+          renderTable();
+        }
+      } catch (err) {
+        alert("Invalid JSON file");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  renderInputs();
+</script>
+</body>
+</html>
+

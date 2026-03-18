@@ -1,0 +1,5 @@
+{
+  "name": "Exam Seat Plan Management",
+  "description": "A standalone, offline-compatible tool to generate and manage exam seating plans with round-robin allocation, drag-and-drop adjustments, and printable layouts.",
+  "requestFramePermissions": []
+}
